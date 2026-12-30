@@ -1,6 +1,6 @@
 # Thunderbird for Claude: setup kit (Windows)
 
-Lets Claude read, search, draft, move and tag mail in Mozilla Thunderbird, with sending and deleting switched off.
+Lets Claude read, search, draft, move and tag mail in Mozilla Thunderbird, with sending and deleting switched off. It also **warns you about phishing emails**.
 
 This kit installs [TKasperczyk/thunderbird-mcp](https://github.com/TKasperczyk/thunderbird-mcp) v0.11.0 (MIT licence). It doesn't contain that software: `setup.cjs` downloads it from the author's GitHub and checks its SHA-256 fingerprint.
 
@@ -39,6 +39,31 @@ Run these in PowerShell (normal, not administrator), in this folder.
 
 `listAccounts` `listFolders` `getAccountAccess` `searchMessages` `getMessage` `getMessages` `getMessageHeaders` `batchGetMessageHeaders` `searchByThread` `searchAttachments` `getRecentMessages` `refreshFolder` `displayMessage` `updateMessage` `createFolder` `saveDraft` `updateDraft` `replyToMessage`
 
+`scanForPhishing` comes from this kit, so it isn't in Thunderbird's list.
+
+## Phishing warnings
+
+`phish-guard.cjs` checks mail and explains the danger in plain language. **It only warns. It never deletes or moves anything.** It never opens an attachment either: it looks only at the name, type and size.
+
+- **Reading an email:** the warning appears above the email, and attachments from an email marked ⛔ are not saved.
+- **Checking the inbox:** ask Claude, "Scan my inbox for phishing."
+
+| Sign | Why it matters |
+|---|---|
+| **Small `.zip` or `.rar` file** (under 50 KB) | A packed file is like a closed box: you can't see inside. Real drawings and photos are usually much bigger. A tiny one often holds only a small program that downloads a virus. |
+| `.exe`, `.js`, `.iso`, `.lnk` and similar | These can run a program on your computer. |
+| `Invoice.pdf.exe` | A program pretending to be a document. |
+| **Luring words** | Fake orders, "your password will expire", new bank details, prizes, stuck parcels, "act now". |
+| Sender doesn't match | The name, reply address or signature belongs to a different company. |
+| Hidden recipient list | Usually sent to many strangers. |
+
+- **⛔ Dangerous:** a file that can run a program, or several signs together.
+- **⚠ Be careful:** some signs. A real supplier can trigger this, so phone them to check.
+
+**It can miss things, and it can be wrong.** It looks for English wording. No warning doesn't mean an email is safe. Keep your antivirus on.
+
+**Already installed an earlier version?** Download this kit again and run `node setup.cjs`, then restart Claude. This switches Claude to the version with warnings.
+
 ## Where it works
 
 - **Claude desktop app:** Chat, including chats inside Projects, and Code.
@@ -51,6 +76,7 @@ Run these in PowerShell (normal, not administrator), in this folder.
 - `replyToMessage` opens a reply window. You review it and press Send yourself.
 - The tool limits control what Claude can call, not what the add-on itself could do.
 - Mail that Claude reads is sent to Claude for processing.
+- Phishing warnings appear when Claude opens one email (`getMessage`) or scans. Search results and `getMessages` don't show them.
 
 ## Remove
 

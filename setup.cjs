@@ -31,6 +31,8 @@ for (let i = 0; i < argv.length; i++) {
 const dry = !!opt['--dry-run'];
 const dest = path.resolve(opt['--dest'] || path.join(os.homedir(), 'mcp-servers', 'thunderbird-mcp'));
 const bridge = path.join(dest, 'mcp-bridge.cjs');
+const GUARD = 'phish-guard.cjs';
+const guard = path.join(dest, GUARD);
 
 function fail(m) { console.error(`STOP  ${m}`); process.exit(1); }
 const ok = m => console.log(`OK    ${m}`);
@@ -63,13 +65,28 @@ async function getFiles() {
   }
 }
 
+function copyGuard() {
+  const source = path.join(__dirname, GUARD);
+  if (!fs.existsSync(source)) fail(`${GUARD} is missing from this folder. Download the whole kit again.`);
+  const buf = fs.readFileSync(source);
+  if (fs.existsSync(guard) && sha(fs.readFileSync(guard)) === sha(buf)) return ok(`${GUARD} already in place`);
+  if (!dry) { fs.mkdirSync(dest, { recursive: true }); fs.writeFileSync(guard, buf); }
+  act(`save ${GUARD} to ${dest} (phishing warnings)`);
+}
+
+// Entries made by the first version of this kit start the bridge directly, without phishing warnings.
+const samePath = (a, b) => path.resolve(String(a)).toLowerCase() === path.resolve(b).toLowerCase();
+const startsWith = (e, file) => e?.args?.length === 1 && samePath(e.args[0], file);
+
 function claudeCode() {
   if (opt['--no-claude-code']) return note('Claude Code: skipped');
   let cur;
   try { cur = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.claude.json'), 'utf8')).mcpServers?.[NAME]; } catch {}
-  if (cur) return ok(`Claude Code already has ${NAME}`);
-  const args = ['mcp', 'add', '--scope', 'user', NAME, '--', 'node', bridge.replace(/\\/g, '/')];
+  if (startsWith(cur, guard)) return ok(`Claude Code already has ${NAME}`);
+  if (cur && !startsWith(cur, bridge)) return note(`Claude Code: ${NAME} has other settings. Nothing changed there, so phishing warnings may be off.`);
+  const args = ['mcp', 'add', '--scope', 'user', NAME, '--', 'node', guard.replace(/\\/g, '/')];
   if (!dry) {
+    if (cur) spawnSync('claude', ['mcp', 'remove', NAME, '--scope', 'user'], { stdio: 'inherit' });
     const r = spawnSync('claude', args, { stdio: 'inherit' });
     if (r.error || r.status !== 0) return note(`Claude Code: could not register. If you use it, run: claude ${args.join(' ')}`);
   }
@@ -92,10 +109,10 @@ function desktop() {
   const raw = fs.readFileSync(file, 'utf8');
   let cfg;
   try { cfg = JSON.parse(raw.replace(/^\uFEFF/, '')); } catch { fail(`${file} is not valid JSON. Nothing changed.`); }
-  const want = { command: process.execPath, args: [bridge] };
+  const want = { command: process.execPath, args: [guard] };
   const have = cfg.mcpServers?.[NAME];
   if (JSON.stringify(have) === JSON.stringify(want)) return ok(`Claude desktop app already has ${NAME}`);
-  if (have) fail(`${NAME} is already in ${file} with other settings. Nothing changed there.`);
+  if (have && !startsWith(have, bridge)) fail(`${NAME} is already in ${file} with other settings. Nothing changed there.`);
   cfg.mcpServers = { ...cfg.mcpServers, [NAME]: want };
   if (!dry) {
     fs.copyFileSync(file, `${file}.before-${NAME}.bak`);
@@ -109,6 +126,7 @@ function desktop() {
   console.log(dry ? 'DRY RUN: nothing will be changed.\n' : 'Setting up Thunderbird for Claude.\n');
   checkRequirements();
   await getFiles();
+  copyGuard();
   claudeCode();
   desktop();
   console.log(`\nNext, by hand (see README.md):

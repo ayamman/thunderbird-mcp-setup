@@ -3,10 +3,10 @@
 'use strict';
 const { spawn } = require('child_process');
 const os = require('os'), path = require('path'), fs = require('fs');
-const bridge = process.argv[2] || path.join(os.homedir(), 'mcp-servers', 'thunderbird-mcp', 'mcp-bridge.cjs');
+const bridge = process.argv[2] || path.join(os.homedir(), 'mcp-servers', 'thunderbird-mcp', 'phish-guard.cjs');
 const ALLOWED = ['listAccounts', 'listFolders', 'getAccountAccess', 'searchMessages', 'getMessage', 'getMessages',
   'getMessageHeaders', 'batchGetMessageHeaders', 'searchByThread', 'searchAttachments', 'getRecentMessages',
-  'refreshFolder', 'displayMessage', 'updateMessage', 'createFolder', 'saveDraft', 'updateDraft', 'replyToMessage'];
+  'refreshFolder', 'displayMessage', 'updateMessage', 'createFolder', 'saveDraft', 'updateDraft', 'replyToMessage', 'scanForPhishing'];
 if (!fs.existsSync(bridge)) { console.error(`FAIL  Not found: ${bridge}. Run setup.cjs first.`); process.exit(1); }
 
 const p = spawn(process.execPath, [bridge], { stdio: ['pipe', 'pipe', 'ignore'] });
@@ -34,6 +34,7 @@ const report = (good, m) => { if (!good) bad++; console.log(`${good ? 'PASS ' : 
   const extra = on.filter(t => !ALLOWED.includes(t)), missing = ALLOWED.filter(t => !on.includes(t));
   report(true, `Connected to Thunderbird, ${on.length} tools on`);
   report(!extra.length, extra.length ? `Should be OFF: ${extra.join(', ')}` : 'No send, forward, delete, contact, calendar or filter tools on');
+  report(on.includes('scanForPhishing'), 'Phishing warnings on');
   if (missing.length) console.log(`NOTE  Off, but expected on: ${missing.join(', ')}`);
   const acc = await call('tools/call', { name: 'listAccounts', arguments: {} });
   let n; try { n = JSON.parse(acc.result.content[0].text).length; } catch {}
