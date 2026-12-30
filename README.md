@@ -53,14 +53,14 @@ Run these in PowerShell (normal, not administrator), in this folder.
 | **Small `.zip` or `.rar` file** (under 50 KB) | A packed file is like a closed box: you can't see inside. Real drawings and photos are usually much bigger. A tiny one often holds only a small program that downloads a virus. |
 | `.exe`, `.js`, `.iso`, `.lnk` and similar | These can run a program on your computer. |
 | `Invoice.pdf.exe` | A program pretending to be a document. |
-| **Luring words** | Fake orders, "your password will expire", new bank details, prizes, stuck parcels, "act now". |
+| **Luring words** | Fake orders, "your password will expire", new bank details, prizes, stuck parcels, "act now". Also in Malay ("akaun anda digantung") and Chinese ("账户已冻结"). |
 | Sender doesn't match | The name, reply address or signature belongs to a different company. |
 | Hidden recipient list | Usually sent to many strangers. |
 
 - **⛔ Dangerous:** a file that can run a program, or several signs together.
 - **⚠ Be careful:** some signs. A real supplier can trigger this, so phone them to check.
 
-**It can miss things, and it can be wrong.** It looks for English wording. No warning doesn't mean an email is safe. Keep your antivirus on.
+**It can miss things, and it can be wrong.** It looks for luring words in English, Malay and Chinese (simplified and traditional), but scammers change their wording. No warning doesn't mean an email is safe. Keep your antivirus on.
 
 **Already installed an earlier version?** Download this kit again and run `node setup.cjs`, then restart Claude. This switches Claude to the version with warnings.
 

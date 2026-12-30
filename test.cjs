@@ -21,6 +21,32 @@ const tests = {
   'password lure from false name': () => assert.equal(v({ author: 'Microsoft Support <a@random.example>', body: 'Your password will expire. Verify your account immediately.' }), 'DANGER'),
   'changed bank details': () => assert.equal(v({ body: 'Please note our new bank account details.' }), 'SUSPICIOUS'),
   'newsletter with tracking link': () => assert.equal(v({ body: '<a href="https://click.track.example/1">www.shop.example</a>' }), 'NO_WARNING'),
+  'Malay: account lure from false name': () => assert.equal(v({ author: 'Maybank <a@random.example>', subject: 'Notis akhir', body: 'Pelanggan yang dihormati,\nAkaun anda telah digantung. Sila sahkan kata laluan anda dengan segera.' }), 'DANGER'),
+  'Malay: fake RFQ with tiny rar': () => assert.equal(v({ recipients: 'undisclosed-recipients:;', body: 'Tuan/Puan,\nSila berikan sebut harga terbaik.', ...file('Spesifikasi.rar', 14000) }), 'DANGER'),
+  'Chinese simplified: account lure': () => assert.equal(v({ author: 'Microsoft <a@random.example>', body: '尊敬的用户\n您的邮箱密码即将过期，请立即验证您的账户。' }), 'DANGER'),
+  'Chinese traditional: fake RFQ with tiny zip': () => assert.equal(v({ body: '尊敬的供應商\n附件為詢價單，請盡快報價。', ...file('詢價單.zip', 12000) }), 'DANGER'),
+  'each Malay and Chinese lure is found': () => {
+    const found = body => analyze({ ...base, body }).signals.map(s => s.id);
+    for (const [id, ...bodies] of [
+      ['asks-you-to-quote', 'Permintaan sebut harga projek', '请尽快报价', '請提供報價'],
+      ['login-lure', 'Sila kemas kini akaun anda', '您的账号已被冻结', '請驗證您的帳戶'],
+      ['bank-change', 'Nombor akaun kami telah ditukar', '我们的银行账户已更改', '請使用新的銀行帳戶'],
+      ['prize-or-money', 'Tahniah, anda telah memenangi hadiah', '恭喜您中奖了', '請領取您的獎金'],
+      ['parcel-lure', 'Bungkusan anda ditahan', '您的包裹无法派送', '您的包裹滯留，需補繳關稅'],
+      ['archive-password', 'Kata laluan untuk fail: 1234', '解压密码：1234', '附件密碼 1234'],
+      ['pressure', 'Bayar dalam masa 24 jam', '最后通知', '緊急'],
+      ['generic-greeting', 'Tuan/Puan,', '尊敬的客户：', '親愛的用戶，'],
+    ]) for (const b of bodies) assert.ok(found(b).includes(id), `${id}: ${b}`);
+  },
+  'normal Malay and Chinese business mail': () => {
+    for (const o of [
+      { subject: 'Sebut harga bearing', body: 'Tuan/Puan,\nBersama ini dilampirkan sebut harga kami untuk rujukan.', ...file('Sebut harga.pdf', 90000) },
+      { body: 'Salam, mesin sudah siap dibaiki. Penghantaran hari Isnin.' },
+      { subject: '报价单', body: '您好，附上贵司要的轴承报价，请查收。', ...file('报价单.pdf', 90000) },
+      { body: '您好，機器已經修好，下週一送貨。圖紙在附件。', ...file('圖紙.zip', 8e6) },
+      { body: '尊敬的客户：发票已逾期，请尽快安排付款。' },
+    ]) assert.equal(v(o), 'NO_WARNING', o.body);
+  },
   'folded headers': () => assert.deepEqual(parseHeaders('Reply-To: a\r\n <b@c.example>\r\nX: 1\r\n\r\nReply-To: no')['reply-to'], ['a <b@c.example>']),
   'reason explains small packed file': () => assert.match(analyze({ ...base, ...fakeRfq }).signals.map(s => s.why).join(), /only 14 KB/),
 };

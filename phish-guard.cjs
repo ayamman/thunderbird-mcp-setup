@@ -16,7 +16,7 @@ const DISGUISED = /\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|csv)[\s._-]*\.(exe|scr
 const TINY_ARCHIVE = 50 * 1024;
 const MAX_SCAN = 100, MAX_FULL_SIZE = 5 * 1024 * 1024, BODY_LIMIT = 200000;
 
-// Each lure: [id, points, pattern, explanation for a non-technical reader]
+// Each lure: [id, points, English pattern, explanation for a non-technical reader]
 const LURES = [
   ['asks-you-to-quote', 2, /\b(request for quotation|rfq|kindly quote|provide (us )?(with )?your (best )?(quotation|quote|pricing)|competitive pric|revise your offer|new purchase order attached)\b/i,
     'It asks you to quote or supply something. Criminals often send fake orders so that you open the attachment.'],
@@ -35,6 +35,34 @@ const LURES = [
   ['generic-greeting', 1, /^\s*(dear|hello|hi|attn:?)\s+(vendor|supplier|customer|user|sir|madam|sir\s*\/\s*madam|valued customer|friend|account holder|team)\b/im,
     'It does not use your name, which suggests that it was sent to many people.'],
 ];
+// The same lures in Malay and in Chinese (simplified and traditional). Chinese has no spaces, so \b is not used there.
+const LURES_MS_ZH = {
+  'asks-you-to-quote': [
+    /\b(permintaan sebut ?harga|(sila|mohon|minta) (pihak (tuan|anda) )?(berikan|hantar(kan)?|kemukakan|beri) .{0,20}sebut ?harga|semak semula tawaran (anda|tuan))\b/i,
+    /(请|請|烦请|煩請|敬请|敬請).{0,10}(报价|報價)|(询价|詢價)(单|單|函|书|書)|(新|附件).{0,4}(采购|採購)(订单|訂單).{0,10}(附件|查收)/],
+  'login-lure': [
+    /\b(sahkan|kemas ?kini|aktifkan semula)\b.{0,40}\b(akaun|kata laluan|peti mel|identiti|log masuk)\b|\b(akaun|kata laluan|peti mel)\b.{0,40}\b(tamat tempoh|digantung|disekat|dibekukan|dikunci|penuh|dinyahaktif\w*)\b/i,
+    /(验证|驗證|确认|確認|更新|激活|啟用|重新登录|重新登入).{0,12}(账户|账号|帳戶|帳號|賬戶|密码|密碼|邮箱|郵箱|信箱|身份)|(账户|账号|帳戶|帳號|賬戶|密码|密碼|邮箱|郵箱|信箱).{0,15}(过期|過期|到期|冻结|凍結|停用|暂停|暫停|锁定|鎖定|已满|已滿|异常|異常)/],
+  'bank-change': [
+    /\b(akaun bank|maklumat bank|nombor akaun|butiran bank)\b.{0,30}\b(baru|baharu|ditukar|bertukar|berubah|telah dikemas ?kini)\b|\b(pertukaran|perubahan|tukar)\b.{0,20}\b(akaun bank|nombor akaun|maklumat bank)\b/i,
+    /(新|更改|变更|變更|更换|更換|更新).{0,8}(银行|銀行|收款|汇款|匯款)(账户|账号|帳戶|帳號|賬戶|资料|資料|信息)|(银行|銀行|收款|汇款|匯款)(账户|账号|帳戶|帳號|賬戶|资料|資料|信息).{0,10}(已更改|变更|變更|更换|更換|已更新|有变|有變)/],
+  'prize-or-money': [
+    /\b(anda (telah )?(menang|memenangi|terpilih)|tuntut (hadiah|ganjaran)|cabutan bertuah|loteri|wang tidak dituntut|kad hadiah)\b/i,
+    /(恭喜|您已|你已).{0,10}(中奖|中獎|获奖|獲獎)|(领取|領取).{0,8}(奖金|獎金|奖品|獎品|红包|紅包)|(遗产|遺產)(继承|繼承)|(购买|購買).{0,6}(礼品卡|禮品卡)/],
+  'parcel-lure': [
+    /\b(bungkusan|parsel|penghantaran)\b.{0,60}\b(ditahan|tertahan|gagal dihantar|tidak dapat dihantar|bayar\w* .{0,15}(kastam|caj|yuran))\b/i,
+    /(包裹|快递|快遞|快件|货件|貨件).{0,20}(无法派送|無法派送|无法投递|無法投遞|派送失败|派送失敗|被扣|滞留|滯留|关税|關稅|补缴|補繳)/],
+  'archive-password': [
+    /\bkata laluan\b.{0,20}\b(fail|lampiran|zip|rar|dokumen)\b|\b(fail|lampiran|zip|rar)\b.{0,20}\bkata laluan\s*(ialah|adalah|:)/i,
+    /(解压|解壓|附件|压缩包|壓縮檔|文件|檔案).{0,6}(密码|密碼)/],
+  'pressure': [
+    /\b((dengan|kadar) segera|sekarang juga|dalam (masa|tempoh) (24|48) jam|(notis|amaran) (akhir|terakhir)|tindakan segera|elak(kan)? (penalti|digantung|tindakan undang))/i,
+    /紧急|緊急|(立即|立刻|马上|馬上|尽快|盡快|儘快)|(24|48|二十四)\s*(小时|小時)内?內?|最后通知|最後通知|最后警告|最後警告|逾期/],
+  'generic-greeting': [
+    /^\s*(kepada )?(tuan\s*\/\s*puan|pelanggan (yang )?(dihormati|dihargai)|(yang dihormati )?pembekal|pengguna (yang )?dihormati)\b/im,
+    /^\s*(尊敬的|亲爱的|親愛的)\s*(客户|客戶|用户|用戶|供应商|供應商|会员|會員|先生\s*[\/／]\s*女士)/m],
+};
+for (const lure of LURES) lure[2] = [lure[2], ...(LURES_MS_ZH[lure[0]] || [])];
 const BRANDS = ['microsoft', 'google', 'apple', 'paypal', 'netflix', 'facebook', 'whatsapp', 'amazon', 'dhl', 'fedex', 'maybank', 'cimb', 'hsbc', 'lhdn', 'docusign', 'dropbox'];
 const FREEMAIL = /^(gmail|googlemail|yahoo|hotmail|outlook|live|icloud|proton|protonmail|aol)\./;
 const TWO_PART = /^(com|co|net|org|gov|edu|ac|or|ne|go)\.[a-z]{2}$/;
@@ -80,7 +108,7 @@ function analyze(msg, { trustedDomains = [] } = {}) {
     } else if (WEBPAGE.test(raw)) add('webpage-file', 3, `"${name}" is a web page sent as a file. These often show a fake login page.`);
   }
 
-  for (const [id, points, re, why] of LURES) if (re.test(text)) add(id, points, why);
+  for (const [id, points, patterns, why] of LURES) if (patterns.some(p => p.test(text))) add(id, points, why);
 
   if (/undisclosed[- ]recipients/i.test(msg.recipients || '')) add('hidden-recipients', 2, 'The list of people it was sent to is hidden. It was probably sent to many strangers.');
   const replyTo = domainOf(headers['reply-to']?.[0]);
