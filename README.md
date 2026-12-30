@@ -58,3 +58,7 @@ Run these in PowerShell (normal, not administrator), in this folder.
 2. Claude Code: `claude mcp remove thunderbird-mail -s user`
 3. Claude desktop app: **Settings → Developer → Edit Config**, delete the `thunderbird-mail` entry, then restart Claude.
 4. Delete the `mcp-servers\thunderbird-mcp` folder.
+
+## Licence
+
+This kit's scripts are under the [MIT licence](LICENSE). thunderbird-mcp is a separate project by Tomasz Kasperczyk, under its own MIT licence. This kit is not affiliated with that project, Mozilla or Anthropic.
